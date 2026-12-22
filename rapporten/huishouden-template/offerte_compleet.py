@@ -21,6 +21,9 @@ from opmaak import bouw
 HERE = Path(__file__).parent
 KEURING = next(t["prijs"] for t in B._PRIJSLIJST["tarieven"] if t["artikel"].startswith("Installatiekeuring"))
 WP = 460
+# Marktprijs: Wattuneed €1.277,76 incl. btw (dec. 2026), tot er een inkoopprijs is. 1-fase; de omvormer staat op de
+# batterijtoren (geen BDU nodig), 2,5 kW per BTS 5K-module, max. 6 modules, max. 9 kWp panelen (datasheet PowerAll).
+OMVORMERS = dict(O.HYD, esi6=dict(naam="Sofar ESI 6K-S1", kw=6, prijs=1056.00, status="Marktprijs", esi=True))
 LAADPAAL_BASIS = list(B.PRIJZEN_LAADPAAL)
 
 
@@ -38,6 +41,13 @@ VOORBEELD = dict(
     secties=[dict(na="Samenvatting", bestand="dak.md")], figuren=[], koppen={})
 
 
+def esi_batterij(modules, kwmax):
+    """Batterijposten voor de 1-fase ESI (PowerAll): één toren onder de omvormer, zonder BDU."""
+    posten = [q for q in O.hyd_batterij(modules, kwmax)[0] if "BDU" not in q[0]]
+    posten = [(q[0].replace("1 batterijmodules", "1 batterijmodule").replace(", samen ", ", ") if modules == 1 else q[0],) + q[1:] for q in posten]
+    return [(q[0].replace(" (ATS), 3-fase (materiaal)", " (ATS, materiaal)"),) + q[1:] for q in posten], 1, min(float(kwmax), 2.5 * modules)
+
+
 def zon_posten(vlakken, H):
     n = sum(d["panelen"] for d in vlakken)
     schuin = sum(d["panelen"] for d in vlakken if d["soort"] == "schuin")
@@ -51,19 +61,19 @@ def zon_posten(vlakken, H):
         p += [(f"Montage {plat} panelen op het platte dak (vast)", B.PLATDAK_MONTAGE, 0.0, "Tarief", "zon"),
               (f"Oost-westopstelling met ballast en bekabeling, plat dak ({plat} panelen)", 55.0 * plat, 0.0, "Stelpost", "zon")]
     return p + [
-        (f"Hybride omvormer {H['naam']}, 3-fase, {H['kw']} kW", H["prijs"], 0.0, H["status"], "zon"),
+        (f"Hybride omvormer {H['naam']}, {'1' if H.get('esi') else '3'}-fase, {H['kw']} kW", H["prijs"], 0.0, H["status"], "zon"),
         ("Omvormer plaatsen en aansluiten (werk)", 200.00, 0.0, "Stelpost", "zon"),
         ("Groep in de meterkast aanleggen en aansluiten (werk)", 150.00, 0.0, "Stelpost", "zon"),
-        ("Installatieautomaat 3-fase met aardlek, groep omvormer (materiaal)", O.AUTOMAAT, 0.0, "Opgegeven", "zon"),
+        (f"Installatieautomaat{'' if H.get('esi') else ' 3-fase'} met aardlek, groep omvormer (materiaal)", O.AUTOMAAT, 0.0, "Opgegeven", "zon"),
         ("Overspanningsbeveiliging AC en DC (materiaal)", 150.00, 0.0, "Stelpost", "zon")]
 
 
 def bouw_pakket(c, vlakken, modules, laadpaal=True, omvormer=None):
     """Pakket (P), rekenvariant (v) en opbrengst per kWp voor deze dakvlakken en batterij."""
-    H = O.HYD[omvormer or c["omvormer"]]
+    H = OMVORMERS[omvormer or c["omvormer"]]
     n = sum(d["panelen"] for d in vlakken)
     opbr = sum(d["panelen"] * d["opbrengst"] for d in vlakken) / n
-    batt, torens, kw = O.hyd_batterij(modules, H["kw"]) if modules else ([], 0, 0)
+    batt, torens, kw = (esi_batterij if H.get("esi") else O.hyd_batterij)(modules, H["kw"]) if modules else ([], 0, 0)
     P = {k: w for k, w in B.PAKKETTEN["sofar"].items() if k != "modules"}
     P["prijzen"] = zon_posten(vlakken, H) + batt + [("Installatiekeuring en certificering", KEURING, 0.21, "Tarief", "batt" if modules else "zon")]
     if laadpaal:
@@ -72,10 +82,11 @@ def bouw_pakket(c, vlakken, modules, laadpaal=True, omvormer=None):
     P["prijzen"] = met_opslag(P["prijzen"], opslag)
     B.PRIJZEN_LAADPAAL = met_opslag(LAADPAAL_BASIS, opslag)
     kwh = modules * 5.12
+    kw_t = B.nl(kw, 0 if kw == int(kw) else 1)
     P["model"] = dict(panelen=n, wp=WP, batt_kwh=kwh, batt_bruikbaar=0.90, batt_kw=kw, rendement=0.90)
     P.update(
         hyd=H, omvormer_woord="omvormer",
-        batterij_kort=f"Sofar BTS {round(kwh / 10) * 10} kWh ({modules}× BTS 5K, {{bruikbaar}} kWh bruikbaar) met de hybride omvormer {H['naam']} ({H['kw']} kW)",
+        batterij_kort=f"Sofar BTS {modules * 5} kWh ({modules}× BTS 5K, {{bruikbaar}} kWh bruikbaar) met de hybride omvormer {H['naam']} ({H['kw']} kW)",
         btw_bullet="- **Btw:** panelen, omvormer en montage 0%; batterij, laadpaal en keuring 21%.",
         aansluiting=(f"- **Aansluiting:** de {H['naam']} en de laadpaal zijn 3-fase; de woning heeft een aansluiting van 3x25 A nodig. De load balancing van de "
                      "Zaptec voorkomt dat laden en batterij samen de hoofdzekering overbelasten. Is de meterkast vol, dan is een uitbreiding van de groepenkast "
@@ -86,13 +97,26 @@ def bouw_pakket(c, vlakken, modules, laadpaal=True, omvormer=None):
         installatie=[
             f"- **A Solar {WP} Wp ({n}×):** N-type, glas-glas, zwart; 1.762 × 1.134 mm per paneel, samen ca. {B.nl(n * 1.762 * 1.134)} m².",
             f"- **{H['naam']}:** 3-fase hybride omvormer, {H['kw']} kW, tot {B.nl(H['kw'] * 1.5, 1)} kWp panelen, 2 MPPT's en 2 batterij-ingangen, noodstroomuitgang (EPS). Het EMS van Saldox stuurt hem op de uurprijs.",
-            f"- **Sofar BTS 5K ({modules}×):** LFP-batterij, samen {B.nl(kwh, 2)} kWh, bruikbaar ca. {B.nl(kwh * 0.9, 1)} kWh, laden en ontladen tot {B.nl(kw)} kW. Garantie 10 jaar: 70% capaciteit na 10 jaar.",
+            f"- **Sofar BTS 5K ({modules}×):** LFP-batterij, samen {B.nl(kwh, 2)} kWh, bruikbaar ca. {B.nl(kwh * 0.9, 1)} kWh, laden en ontladen tot {kw_t} kW. Garantie 10 jaar: 70% capaciteit na 10 jaar.",
             "- **Noodstroom:** valt het net uit, dan zet u de handmatige omschakelaar in de meterkast om. De groepen die op de noodstroom zijn aangesloten, draaien dan op batterij en panelen.",
             "- **Keuring:** na oplevering wordt de installatie gekeurd en gecertificeerd."],
         checklist_aansluiting="- [ ] 3-fase aansluiting (3x25 A) en ruimte in de meterkast\n- [ ] Kabelroute dak–omvormer–meterkast en meterkast–laadpaal (bedrading op uurbasis)",
-        batt_aanname=f"Batterij {{bruikbaar}} kWh bruikbaar, {B.nl(kw)} kW, rendement 90% heen en terug",
-        batt_oordeel=f"{round(kwh / 10) * 10} kWh is ruim voor een verbruik van {{verbruik}} kWh",
+        batt_aanname=f"Batterij {{bruikbaar}} kWh bruikbaar, {kw_t} kW, rendement 90% heen en terug",
+        batt_oordeel=f"{modules * 5} kWh is ruim voor een verbruik van {{verbruik}} kWh",
         label_zon="Zonnepanelen en omvormer (materiaal en montage)", label_batt="Batterij (modules, installatie, EMS, noodstroom, keuring)")
+    if H.get("esi"):
+        max_kw = min(H["kw"], n * WP / 1000 + kw)
+        P["aansluiting"] = (
+            f"- **Aansluiting:** de {H['naam']} is 1-fase en past op een 1-fase en op een 3-fase aansluiting. Panelen en batterij leveren samen maximaal ca. "
+            f"{B.nl(max_kw, 1)} kW ({B.nl(max_kw * 1000 / 230)} A). De Zaptec laadt op 1 fase tot 7,4 kW en op 3x25 A tot 11 kW of meer; de load balancing "
+            "bewaakt de hoofdzekering. Is de meterkast vol, dan is een uitbreiding van de groepenkast nodig (niet in de prijs, bij de schouw te beoordelen).\n"
+            + P["aansluiting"].split("\n", 1)[1])
+        P["uitbreiding"] = f"- **Uitbreiden:** de batterij groeit per module van 5 kWh, tot 6 modules (30 kWh). De {H['naam']} kan tot 9 kWp panelen aan, dus er kunnen later panelen bij."
+        P["installatie"][1] = (f"- **{H['naam']}:** 1-fase hybride omvormer, {H['kw']} kW, tot 9 kWp panelen, 2 MPPT's, noodstroomuitgang (EPS), IP65. Het EMS van Saldox stuurt hem op de uurprijs.")
+        P["installatie"][2] = P["installatie"][2].replace("LFP-batterij, samen", "LFP-batterij,") if modules == 1 else P["installatie"][2]
+        P["checklist_aansluiting"] = P["checklist_aansluiting"].replace("3-fase aansluiting (3x25 A) en ruimte", "Aansluiting (1-fase of 3x25 A) en ruimte")
+        P["schouw_extra"] = ", aansluiting"
+        P["batt_oordeel"] = "{verbruik} kWh"
     v = dict(P=P, laadpaal=laadpaal, zonder_phev=True, model=dict(verbruik_kwh=c["verbruik"]), auto=c["auto"],
              verbruik_bron=c.get("verbruik_bron", ""), opbrengst_bron=c.get("opbrengst_bron", ""), opstelling=c.get("opstelling", ""),
              prijs_noot=", exclusief het trekken van de bedrading (op uurbasis)")
@@ -124,7 +148,7 @@ def bijdrage(c, R, var):
     traag = [naam for naam, inv, net in rijen if net <= 0 or inv / net > 25]
     return f"""## Wat elk onderdeel bijdraagt
 
-Het pakket is het maximum dat op uw dak past. Per onderdeel is hieronder berekend wat het kost en oplevert: het hele pakket min het pakket zonder dat onderdeel.
+{c.get('bijdrage_intro', 'Het pakket is het maximum dat op uw dak past.')} Per onderdeel is hieronder berekend wat het kost en oplevert: het hele pakket min het pakket zonder dat onderdeel.
 
 | Onderdeel | Meerprijs incl. btw | Extra per jaar (normaal) | Terugverdiend in |
 | --- | --- | --- | --- |
@@ -166,6 +190,20 @@ def teksten(src, R, c):
 
 
 def plaatsing(H, modules):
+    if H.get("esi"):
+        h, kg = 410 + 420 * modules, 22.5 + 1 + 51 * modules
+        return f"""
+**Plaatsing en afmetingen**
+
+| Onderdeel | Afmetingen (b × h × d) | Gewicht |
+| --- | --- | --- |
+| Omvormer {H['naam']} | 708 × 410 × 170 mm | 22,5 kg |
+| Batterijmodule BTS 5K ({modules}×) | 708 × 420 × 170 mm | 50 kg |
+| **Samen, op elkaar** | **708 × {B.nl(h)} × 170 mm** | **ca. {B.nl(kg, 1)} kg** |
+
+- **Opstelling:** de omvormer staat bovenop de batterij, als één kast van ca. 71 cm breed en 17 cm diep. De vloersteun maakt hem 6 cm hoger; ophangen aan de wand kan ook.
+- **Plek:** droog, vorstvrij en dicht bij de meterkast, met vrije ruimte rondom volgens de installatiehandleiding.
+"""
     torens, per = (1, modules) if modules <= 4 else (2, modules // 2)
     kg = per * 50 + 7.5
     return f"""
@@ -197,7 +235,7 @@ def main():
         basis_zin="als u nu direct bij thuiskomst laadt, zonder zon en batterij", basis_lang="dan direct laden van het net",
         basis_toelichting="- **Vergelijking:** de besparing geldt voor wie nu al thuis laadt. Laadt u nu bij een publieke laadpaal (ca. €0,50 per kWh), dan bespaart u meer.",
         laadpaal_zin="bespaart op twee manieren: slim laden met eigen stroom en op goedkope uren, en de ERE-vergoeding per geladen kWh.")
-    vl, mod, H = c["vlakken"], c["modules"], O.HYD[c["omvormer"]]
+    vl, mod, H = c["vlakken"], c["modules"], OMVORMERS[c["omvormer"]]
     taken = [(c, vl, mod, True, None)]
     namen = []
     if len(vl) > 1:
@@ -205,9 +243,9 @@ def main():
             taken.append((c, [y for y in vl if y is not x], mod, True, None))
             namen.append(f"{x['naam']} ({x['panelen']} panelen)")
     taken += [(c, vl, 0, True, None), (c, vl, mod, False, None)]
-    namen += [f"Batterij {round(mod * 5.12 / 10) * 10} kWh", "Zaptec Go 2 met ERE en slim laden"]
+    namen += [f"Batterij {mod * 5} kWh", "Zaptec Go 2 met ERE en slim laden"]
     n_vast = len(taken)
-    taken += [(c, vl, k, True, None) for k in (2, 4)] + [(c, vl, mod, True, "hyd10")]  # alleen ter vergelijking in de uitvoer
+    taken += [(c, vl, k, True, None) for k in (1, 2, 4)] + [(c, vl, mod, True, "hyd10")]  # alleen ter vergelijking in de uitvoer
     with ProcessPoolExecutor() as ex:
         res = list(ex.map(reken, taken))
     R = res[0]
@@ -215,8 +253,8 @@ def main():
     v, opbr = bouw_pakket(c, vl, mod)
     B.OPBRENGST = tuple(round(opbr * f) for f in (0.95, 1, 1.05))
     n = sum(x["panelen"] for x in vl)
-    v.update(titel=f"Energieplan {c['klant']}", chip=f"Energieplan · {n} zonnepanelen, {round(mod * 5.12 / 10) * 10} kWh batterij en laadpaal",
-             meta=f"offerte voor {c['klant']}, {c['plaats']} · {n} zonnepanelen, {H['naam']}, batterij {round(mod * 5.12 / 10) * 10} kWh en Zaptec Go 2",
+    v.update(titel=f"Energieplan {c['klant']}", chip=f"Energieplan · {n} zonnepanelen, {mod * 5} kWh batterij en laadpaal",
+             meta=f"offerte voor {c['klant']}, {c['plaats']} · {n} zonnepanelen, {H['naam']}, batterij {mod * 5} kWh en Zaptec Go 2",
              waarom=bijdrage(c, R, list(zip(namen, res[1:n_vast]))))
     N = R["sc"][1]
     src = teksten(B.markdown_tekst(v, R), R, c)
@@ -252,7 +290,7 @@ def main():
         inv=R["inv"], inv_ex=R["inv_ex"], netto=[s["netto"] for s in R["sc"]], jaren=[s["jaren"] for s in R["sc"]])}, indent=1), encoding="utf-8")
     print(f"{n} panelen, {opbr:.0f} kWh/kWp · {B.eur2(R['inv'])} · netto {B.eur(N['netto'])} · {N['jaren']} jaar · direct laden {ref:.2f}/kWh")
     print({k: N[k] for k in ("zon", "batt", "laden", "ere")}, "zelfverbruik", B.pct(R["n"]["met_pv"]["zelfverbruik"]), B.pct(R["n"]["met_beide"]["zelfverbruik"]))
-    for naam, Rv in zip(namen + ["met 10 kWh", "met 20 kWh", "met HYD 10K"], res[1:]):
+    for naam, Rv in zip(namen + ["met 5 kWh", "met 10 kWh", "met 20 kWh", "met HYD 10K"], res[1:]):
         print(f"  zonder/variant {naam:42} {B.eur2(Rv['inv']):>11} netto {B.eur(Rv['sc'][1]['netto']):>7} {Rv['sc'][1]['jaren']} jaar")
 
 

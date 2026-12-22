@@ -464,7 +464,7 @@ Normaal levert het pakket {eur(N['bruto'])} per jaar op; {P['jaarkosten'][2]} bl
 
 **Hoe dit is berekend.** Saldox simuleert elk uur van een jaar met de echte uurprijzen van 2025 (EPEX day-ahead Nederland) en het echte zonneprofiel van Nederland.""" + ("" if gb else """ Het EMS zet de batterij in zoals in de praktijk: met de day-ahead prijzen, die een dag vooruit bekend zijn.""") + f"""
 
-- **Pessimistisch / normaal / optimistisch:** opbrengst {OPBRENGST[0]} / {OPBRENGST[1]} / {nl(OPBRENGST[2])} kWh per kWp ({v.get('opbrengst_bron') or 'PVGIS: oost-west, gemiddeld, zuid'})""" + ("" if gb else """; batterij ×0,7 / ×1 / ×1,3 (in 2026 waren de prijsverschillen binnen een dag ca. 33% groter dan in 2025)""") + (f"""; {EVd['basis_reeks']} {eur(PUBLIEK[0], 2)} / {eur(PUBLIEK[1], 2)} / {eur(PUBLIEK[2], 2)} per kWh; ERE {eur(ERE[0], 2)} / {eur(ERE[1], 3)} / {eur(ERE[2], 2)} per kWh.""" if lp else ".") + f"""
+- **Pessimistisch / normaal / optimistisch:** opbrengst {OPBRENGST[0]} / {nl(OPBRENGST[1])} / {nl(OPBRENGST[2])} kWh per kWp ({v.get('opbrengst_bron') or 'PVGIS: oost-west, gemiddeld, zuid'})""" + ("" if gb else """; batterij ×0,7 / ×1 / ×1,3 (in 2026 waren de prijsverschillen binnen een dag ca. 33% groter dan in 2025)""") + (f"""; {EVd['basis_reeks']} {eur(PUBLIEK[0], 2)} / {eur(PUBLIEK[1], 2)} / {eur(PUBLIEK[2], 2)} per kWh; ERE {eur(ERE[0], 2)} / {eur(ERE[1], 3)} / {eur(ERE[2], 2)} per kWh.""" if lp else ".") + f"""
 - **Stroomprijs:** uurprijs plus opslag van de leverancier (ca. €0,02 per kWh incl. btw), plus btw en energiebelasting ({eur(A['eb_incl'], 4)} per kWh incl. btw in 2026). Teruglevering tegen de uurprijs, zonder terugleverkosten; bij een negatieve prijs zet het EMS de teruglevering stop.
 - **Verbruik:** {nl(A['verbruik_kwh'])} kWh per jaar ({v.get('verbruik_bron') or 'Milieu Centraal: gemiddeld 2.430 kWh, 2 personen ca. 2.550 kWh'}) met een standaard dagprofiel: ochtend- en avondpiek, in de winter hoger.""" + (f"""
 - **{EVd['naam'][0].upper() + EVd['naam'][1:]}:** {nl(EV_KWH)} kWh per jaar thuis geladen ({EVd['bron']}).""" if lp else "") + "\n")
@@ -642,7 +642,7 @@ De cijfers gelden voor een standaard huishouden; vervang de aannames door de geg
 
 **Aannames**
 
-- Verbruik {nl(A['verbruik_kwh'])} kWh per jaar; opbrengst {OPBRENGST[1]} kWh per kWp
+- Verbruik {nl(A['verbruik_kwh'])} kWh per jaar; opbrengst {nl(OPBRENGST[1])} kWh per kWp
 - Uurprijzen en zonneprofiel van 2025; opslag dynamisch contract ca. €0,02 per kWh incl. btw; energiebelasting 2026
 """ + ("" if gb else f"""- {P['batt_aanname'].format(bruikbaar=nl(batt_bruikbaar, 1))}
 """) + f"""- {P['jaarkosten'][0]} €{RESERVERING} per jaar""" + (f"""
