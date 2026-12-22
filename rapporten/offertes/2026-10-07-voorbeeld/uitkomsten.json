@@ -38,6 +38,7 @@
    "bedrading_uurbasis": false,
    "info_laadpaal": 0,
    "ere": 0.13,
+   "pakketten": false,
    "kop": []
   },
   "verbruik": 2000

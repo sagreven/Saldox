@@ -56,11 +56,15 @@ python3 check_huis.py ../offertes/<datum>-<klant>
 Het script rekent elk passend pakket door (Marstek Venus E 1×, 2×, Sofar 10 kWh; met Zaptec Go 2 als er een auto is)
 en kiest het pakket met de hoogste opbrengst na 15 jaar. Uitvoer: `rapporten/offertes/<datum>-<klant>/offerte.pdf`.
 
+**Compleet pakket op meerdere dakvlakken** ("zet er alles in wat past", HYD + batterij + Zaptec): `python3 offerte_compleet.py klant.json --uit <map>`.
+De JSON bevat klant, dakvlakken (aantal panelen, schuin/plat, kWh per kWp uit PVGIS), verbruik, auto, eigen secties en figuren (zie `VOORBEELD` in het
+script). `legplan.bovenaanzicht()` tekent alle dakvlakken in één legplan. **Batterij bij bestaande panelen:** `offerte_batterij.py`.
+
 ## 3. Opleveren
 
 - Stuur `offerte.pdf` naar de gebruiker en vat samen: gekozen pakket, investering incl. btw, netto per jaar,
   terugverdientijd, en kort waarom (de vergelijkingstabel in de sectie "Waarom dit pakket").
-- Commit en push de offertemap.
+- Commit en push de offertemap alleen als de repository privé is; anders de PDF en de bronbestanden naar de gebruiker sturen (klantgegevens).
 
 ## Regels
 

@@ -249,7 +249,7 @@ def reken(v):
         sc.append(dict(r=r, zon=zon, batt=batt, laden=laden, ere=ere, bruto=bruto,
                        netto=bruto - P["jaarkosten"][1], jaren=jr(inv, bruto - P["jaarkosten"][1])))
     n = sc[1]["r"]
-    a = dict(A, ev_kwh=EV_KWH if laadpaal else 0)
+    a = dict(A, opbrengst_kwh_per_kwp=OPBRENGST[1], ev_kwh=EV_KWH if laadpaal else 0, publiek_laden=PUBLIEK[1])
     vast = m.besparingen(a, "vast")
     p27 = m.besparingen(dict(a, spot_factor=1.15))
     sal = m.besparingen(dict(a, saldering=True))
@@ -276,7 +276,7 @@ def reken(v):
         h = next(x for x in schaal if x["huidig"])
         assert h["cellen"][0]["netto"] == sc[1]["netto"], (h["cellen"][0]["netto"], sc[1]["netto"])
         extra["schaal"] = schaal
-    if laadpaal:
+    if laadpaal and not v.get("zonder_phev"):
         matrix = []
         for km in PHEV_KM:
             rij = []
@@ -470,6 +470,10 @@ Normaal levert het pakket {eur(N['bruto'])} per jaar op; {P['jaarkosten'][2]} bl
 - **{EVd['naam'][0].upper() + EVd['naam'][1:]}:** {nl(EV_KWH)} kWh per jaar thuis geladen ({EVd['bron']}).""" if lp else "") + "\n")
 
     # 4 Terugverdientijd
+    laadpaal_zin = EVd.get("laadpaal_zin") or (
+        f"verdient zich het snelst terug, omdat thuis laden veel goedkoper is {EVd['basis_lang']}. Laadt u nu al thuis aan een gewone "
+        f"laadpaal, dan is de winst kleiner: dan bespaart slim laden ca. {eur((R['ev_prijs_dom'] - n['ev_prijs_thuis']) * EV_KWH)} per jaar, "
+        "plus de ERE-vergoeding.") if lp else ""
     t.append(f"""## Terugverdientijd
 
 Het pakket van {eur2(R['inv'])} is normaal in ca. {N['jaren']} jaar terugverdiend; pessimistisch in {sc[0]['jaren']} jaar en optimistisch in {sc[2]['jaren']} jaar.
@@ -488,7 +492,7 @@ Het pakket van {eur2(R['inv'])} is normaal in ca. {N['jaren']} jaar terugverdien
 - **Zonnepanelen** verdienen zich snel terug, ook zonder saldering: het grootste deel van de waarde zit in de stroom die u zelf gebruikt.
 """ + (f"""- **{P['jaarkosten'][0]}:** {eur(RESERVERING)} per jaar, verrekend bij de zonnepanelen.
 """ if gb else f"""- **De batterij** verdient minder dan de panelen: {P['batt_oordeel'].format(verbruik=nl(A['verbruik_kwh']))}. Hij verdient sneller bij een groter verbruik (warmtepomp{', elektrische auto' if not lp else ''}) en bij grotere prijsverschillen.{P['batt_kosten_zin']}
-""") + (f"""- **De laadpaal** verdient zich het snelst terug, omdat thuis laden veel goedkoper is {EVd['basis_lang']}. Laadt u nu al thuis aan een gewone laadpaal, dan is de winst kleiner: dan bespaart slim laden ca. {eur((R['ev_prijs_dom'] - n['ev_prijs_thuis']) * EV_KWH)} per jaar, plus de ERE-vergoeding.
+""") + (f"""- **De laadpaal** {laadpaal_zin}
 """ if lp else ""))
 
     if R.get("schaal"):

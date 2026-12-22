@@ -146,7 +146,7 @@ Hoe meer kilometers u elektrisch rijdt, hoe meer u bespaart. Voor een plug-in hy
 
 ## Stroomcontract en prijzen
 
-Het pakket werkt het best met een dynamisch contract: alleen dan kan de batterij goedkoop laden en duur leveren. Met een vast contract wordt het normale netto €1.310 per jaar (4,2 jaar).
+Het pakket werkt het best met een dynamisch contract: alleen dan kan de batterij goedkoop laden en duur leveren. Met een vast contract wordt het normale netto €1.510 per jaar (3,7 jaar).
 
 | Contract | Afname | Teruglevering |
 | --- | --- | --- |
@@ -157,26 +157,26 @@ Het pakket werkt het best met een dynamisch contract: alleen dan kan de batterij
 | --- | --- | --- |
 | Zon per jaar | €360 | €420 |
 | Batterij per jaar | €180 | €110 |
-| Netto per jaar (normaal) | €1.580 | €1.310 |
-| Terugverdientijd (normaal) | 3,5 jaar | 4,2 jaar |
+| Netto per jaar (normaal) | €1.580 | €1.510 |
+| Terugverdientijd (normaal) | 3,5 jaar | 3,7 jaar |
 
 - **Einde saldering per 1 januari 2027:** al verwerkt; dit plan rekent zonder saldering (zie *Met en zonder saldering*). Bij een vast contract moet de leverancier tot 2030 ten minste 50% van de kale leveringsprijs vergoeden; terugleverkosten mogen alleen de werkelijke kosten dekken en staan vanaf 2027 per kWh op de factuur.
-- **Prijzen 2027:** door de oorlog met Iran ligt de groothandelsprijs voor stroom in 2027 op de termijnmarkt ca. 15% hoger dan in 2026. Dan wordt het normale netto ca. €1.430 per jaar (3,9 jaar).
+- **Prijzen 2027:** door de oorlog met Iran ligt de groothandelsprijs voor stroom in 2027 op de termijnmarkt ca. 15% hoger dan in 2026. Dan wordt het normale netto ca. €1.630 per jaar (3,4 jaar).
 - **Energiebelasting 2027:** stroom daalt naar €0,1065 per kWh incl. btw.
 
 ## Met en zonder saldering
 
-Tot 1 januari 2027 mag u teruggeleverde stroom wegstrepen tegen stroom die u afneemt; daarna niet meer. Dit plan rekent met de situatie vanaf 2027. Met saldering zou het pakket normaal netto €1.630 per jaar opleveren, zonder €1.580.
+Tot 1 januari 2027 mag u teruggeleverde stroom wegstrepen tegen stroom die u afneemt; daarna niet meer. Dit plan rekent met de situatie vanaf 2027. Met saldering zou het pakket normaal netto €1.830 per jaar opleveren, zonder €1.580.
 
 | Dynamisch contract, normaal scenario | Met saldering (tot 2027) | Zonder saldering (vanaf 2027) |
 | --- | --- | --- |
 | Zon per jaar | €480 | €360 |
 | Batterij per jaar | €150 | €180 |
-| Thuis laden en ERE | €1.040 | €1.080 |
+| Thuis laden en ERE | €1.240 | €1.080 |
 | Jaarlijkse kosten | −€40 | −€40 |
-| **Netto per jaar** | **€1.630** | **€1.580** |
-| Terugverdientijd | 3,4 jaar | 3,5 jaar |
-| Netto per jaar bij een vast contract | €1.750 | €1.310 |
+| **Netto per jaar** | **€1.830** | **€1.580** |
+| Terugverdientijd | 3,0 jaar | 3,5 jaar |
+| Netto per jaar bij een vast contract | €1.950 | €1.510 |
 
 - **Wat saldering doet:** met saldering levert elke teruggeleverde kWh, tot uw jaarverbruik, ook de energiebelasting van €0,1108 per kWh op (bij een vast contract de volle kWh-prijs). Hier gaat het om ca. 760 kWh per jaar.
 - **Zonnepanelen leveren minder op:** zonder saldering ca. €120 per jaar minder. Daarom telt zelf gebruiken vanaf 2027 zwaarder.

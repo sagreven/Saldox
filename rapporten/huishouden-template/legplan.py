@@ -112,6 +112,36 @@ def svg(d, panelen, richting):
     return "".join(o)
 
 
+def bovenaanzicht(vlakken, S=46):
+    """Alle dakvlakken van boven (noord boven) in één SVG. Per vlak: naam, polygoon, panelen en
+    obstakels (naam, polygoon) in meters (x naar oost, y naar noord), plus label=(x, y)."""
+    pts = [p for v in vlakken for p in v["polygoon"]]
+    x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+    y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
+    m = 26
+    W, H = (x1 - x0) * S + 2 * m, (y1 - y0) * S + 2 * m
+
+    def pl(q):
+        return " ".join(f"{m + (x - x0) * S:.1f},{m + (y1 - y) * S:.1f}" for x, y in q)
+    o = [f'<svg class="chart" viewBox="0 0 {W:.0f} {H:.0f}" style="max-width:470px;margin:0 auto" role="img" aria-label="Legplan van boven">']
+    for v in vlakken:
+        o.append(f'<polygon points="{pl(v["polygoon"])}" fill="#eef3ef" stroke="#4a5a52" stroke-width="1.5" stroke-linejoin="round"/>')
+    for v in vlakken:
+        for q in v["panelen"]:
+            o.append(f'<polygon points="{pl(q)}" fill="{v.get("kleur", "#0b3d2e")}" stroke="#ffffff" stroke-width="1.2"/>')
+        for naam, q in v.get("obstakels", []):
+            o.append(f'<polygon points="{pl(q)}" fill="#fbebe4" stroke="#d9480f" stroke-width="1.2"/>')
+        lx, ly = v["label"]
+        o.append(f'<text x="{m + (lx - x0) * S:.1f}" y="{m + (y1 - ly) * S:.1f}" text-anchor="middle" '
+                 f'style="font-size:15px;font-weight:700;fill:#0b3d2e;paint-order:stroke;stroke:#fff;stroke-width:5px">{v["naam"]}</text>')
+    o.append(f'<g transform="translate({W - 40:.0f},{H - 66:.0f})"><path d="M0 30 L0 -8 M-7 2 L0 -10 L7 2" fill="none" stroke="#4a5a52" stroke-width="2"/>'
+             '<text x="0" y="46" text-anchor="middle" style="font-size:13px;font-weight:700;fill:#4a5a52">N</text></g>')
+    sx = 26
+    o.append(f'<path d="M{sx} {H - 18:.0f} h{2 * S}" stroke="#4a5a52" stroke-width="2"/><text x="{sx + S}" y="{H - 24:.0f}" text-anchor="middle" '
+             'style="font-size:12px;fill:#4a5a52">2 m</text></svg>')
+    return "".join(o)
+
+
 def main():
     d = json.load(open(sys.argv[1]))
     vlak = [tuple(p) for p in d["vlak"]]
