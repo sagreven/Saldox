@@ -8,6 +8,7 @@ eigen secties en figuren); zie VOORBEELD. Daarnaast rekent het script door wat e
 import argparse
 import datetime as dt
 import json
+import re
 import subprocess
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -20,6 +21,15 @@ from opmaak import bouw
 HERE = Path(__file__).parent
 KEURING = next(t["prijs"] for t in B._PRIJSLIJST["tarieven"] if t["artikel"].startswith("Installatiekeuring"))
 WP = 460
+LAADPAAL_BASIS = list(B.PRIJZEN_LAADPAAL)
+
+
+def met_opslag(posten, opslag):
+    """Verkoopprijzen: elke post maal (1 + opslag). Stuksprijzen in de omschrijving vervallen dan,
+    want dat zijn inkoopprijzen."""
+    if not opslag:
+        return list(posten)
+    return [(re.sub(r" \(\d+ × €[\d.,]+\)", "", p[0]), round(p[1] * (1 + opslag), 2)) + tuple(p[2:]) for p in posten]
 
 VOORBEELD = dict(
     klant="Voorbeeld", plaats="Nuenen", datum="2026-12-22", verbruik=3600, verbruik_bron="aanname",
@@ -58,6 +68,9 @@ def bouw_pakket(c, vlakken, modules, laadpaal=True, omvormer=None):
     P["prijzen"] = zon_posten(vlakken, H) + batt + [("Installatiekeuring en certificering", KEURING, 0.21, "Tarief", "batt" if modules else "zon")]
     if laadpaal:
         P["prijzen"].append(("Installatieautomaat met aardlek, groep laadpaal (materiaal)", O.AUTOMAAT, 0.21, "Opgegeven", "laad"))
+    opslag = c.get("opslag", 0)  # bijvoorbeeld 0.25: alle prijzen van deze offerte 25% hoger
+    P["prijzen"] = met_opslag(P["prijzen"], opslag)
+    B.PRIJZEN_LAADPAAL = met_opslag(LAADPAAL_BASIS, opslag)
     kwh = modules * 5.12
     P["model"] = dict(panelen=n, wp=WP, batt_kwh=kwh, batt_bruikbaar=0.90, batt_kw=kw, rendement=0.90)
     P.update(
@@ -68,7 +81,7 @@ def bouw_pakket(c, vlakken, modules, laadpaal=True, omvormer=None):
                      "Zaptec voorkomt dat laden en batterij samen de hoofdzekering overbelasten. Is de meterkast vol, dan is een uitbreiding van de groepenkast "
                      "nodig (niet in de prijs, bij de schouw te beoordelen).\n"
                      f"- **Bedrading op uurbasis:** het trekken van de AC- en DC-kabels zit niet in de prijs; Saldox rekent dit werk af op uurbasis, à "
-                     f"{B.eur2(B.UURTARIEF_BEDRADING)} per uur excl. btw. Het materiaal staat wel in de begroting."),
+                     f"{B.eur2(B.UURTARIEF_BEDRADING * (1 + opslag))} per uur excl. btw. Het materiaal staat wel in de begroting."),
         uitbreiding=f"- **Uitbreiden:** de {H['naam']} heeft twee batterij-ingangen; tot 4 modules per toren, samen maximaal 40 kWh.",
         installatie=[
             f"- **A Solar {WP} Wp ({n}×):** N-type, glas-glas, zwart; 1.762 × 1.134 mm per paneel, samen ca. {B.nl(n * 1.762 * 1.134)} m².",
